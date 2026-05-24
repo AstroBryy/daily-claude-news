@@ -1,0 +1,37 @@
+name: Generate Daily News
+
+on:
+  schedule:
+    - cron: "0 7 * * *" # 7:00 AM UTC every day
+  workflow_dispatch: # allow manual trigger from GitHub Actions UI
+
+jobs:
+  generate:
+    name: Generate Claude News Posts
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate daily posts
+        run: npx ts-node --project tsconfig.scripts.json scripts/generate-daily.ts
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+
+      - name: Trigger Vercel redeploy
+        if: env.VERCEL_DEPLOY_HOOK != ''
+        run: curl -X POST "$VERCEL_DEPLOY_HOOK"
+        env:
+          VERCEL_DEPLOY_HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}
