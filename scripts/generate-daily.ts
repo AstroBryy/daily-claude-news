@@ -9,7 +9,12 @@ import * as dotenv from "dotenv";
 
 dotenv.config({ path: ".env.local" });
 
-const sql = neon(process.env.DATABASE_URL!);
+if (!process.env.DATABASE_URL || !process.env.ANTHROPIC_API_KEY) {
+  console.warn("Missing DATABASE_URL or ANTHROPIC_API_KEY — skipping generation.");
+  process.exit(0);
+}
+
+const sql = neon(process.env.DATABASE_URL);
 const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 
 const TODAY = new Date().toISOString().split("T")[0];
